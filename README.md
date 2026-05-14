@@ -5,10 +5,7 @@
 
 A fully client-side tool that captures scattered cultural observations, gaming & entertainment moves, platform shifts, and youth-mindset signals — then **judges, archives, clusters, and synthesizes them into trends.**
 
-> 在线试用 / Live demo: `https://你的用户名.github.io/fresh-radar/`
-> （部���后把上面这一行替换成你自己的 GitHub Pages 网址）
-
----
+> 在线试用 / Live demo:
 
 ## ✦ 中文说明
 
