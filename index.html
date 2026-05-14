@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>新鲜事捕捉与归类器 · 空间站</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◐</div>
+      <div>
+        <h1>新鲜事捕捉与归类器</h1>
+        <p class="sub">空间站收录中心 · 把小事件归档成大趋势</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="theme-switch" id="themeSwitch" title="切换界面主题"></div>
+      <button id="themeAddBtn" class="theme-add-btn ghost" title="导入自定义主题">⊕</button>
+      <button id="catMgrBtn" class="ghost">⚑ 分类</button>
+      <button id="settingsBtn" class="ghost">⚙ 设置</button>
+      <button id="exportBtn" class="ghost">⤓ 导出</button>
+      <button id="importBtn" class="ghost">⤒ 导入</button>
+      <input id="importFile" type="file" accept="application/json" hidden />
+    </div>
+  </header>
+
+  <section id="settingsPanel" class="settings hidden">
+    <div class="settings-row">
+      <label>Anthropic API Key</label>
+      <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" />
+    </div>
+    <div class="settings-row">
+      <label>模型</label>
+      <input id="model" list="modelList" placeholder="填你的中转支持的模型名，例如 claude-3-5-sonnet-20241022" value="claude-3-5-sonnet-20241022" />
+      <datalist id="modelList">
+        <option value="claude-opus-4-7"></option>
+        <option value="claude-sonnet-4-6"></option>
+        <option value="claude-sonnet-4-5"></option>
+        <option value="claude-sonnet-4-5-20250929"></option>
+        <option value="claude-3-5-sonnet-20241022"></option>
+        <option value="claude-3-5-sonnet-latest"></option>
+        <option value="claude-3-5-haiku-20241022"></option>
+        <option value="claude-haiku-4-5-20251001"></option>
+      </datalist>
+    </div>
+    <div class="settings-row">
+      <label>代理地址（可选）</label>
+      <input id="proxyUrl" type="text" placeholder="留空使用官方 api.anthropic.com" />
+    </div>
+    <p class="hint">Key 仅保存在你本地浏览器。若调用受限，可在文本框直接粘贴 AI 输出，点"手动收录"。</p>
+  </section>
+
+  <main class="layout">
+    <section class="capture">
+      <h2>捕捉一条新鲜事</h2>
+      <textarea id="eventInput" rows="5" placeholder="粘贴一条事件、现象、新闻、平台观察…&#10;例如：最近很多年轻人开始在线下玩集换式卡牌，不只是买卡，还会约朋友去牌店打牌。"></textarea>
+      <div class="capture-actions">
+        <button id="analyzeBtn" class="primary">⌖ 让空间站判定</button>
+        <button id="manualBtn" class="ghost">手动收录</button>
+        <button id="clearInputBtn" class="ghost">清空</button>
+      </div>
+      <div id="status" class="status"></div>
+
+      <div id="preview" class="preview hidden">
+        <h3>预览</h3>
+        <pre id="previewText" contenteditable="true"></pre>
+        <div class="preview-actions">
+          <label class="color-picker-label">
+            卡片颜色
+            <input id="previewColor" type="color" value="#7c5cff" />
+          </label>
+          <button id="saveBtn" class="primary">📌 收录到空间站</button>
+          <button id="discardBtn" class="ghost">丢弃</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="archive">
+      <div class="archive-head">
+        <h2>归档卡片 <span id="count" class="count">0</span></h2>
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="搜索内容 / 标签…" />
+          <select id="categoryFilter">
+            <option value="">全部一级分类</option>
+          </select>
+          <select id="verdictFilter">
+            <option value="">全部判定</option>
+            <option value="达标">达标</option>
+            <option value="待观��">待观察</option>
+            <option value="不达标">不达标</option>
+          </select>
+          <button id="selectToggle" class="ghost select-toggle">☐ 选择</button>
+        </div>
+      </div>
+      <div id="cards" class="cards-grid"></div>
+      <div id="empty" class="empty">还没有收录。粘贴一条新鲜事，让空间站开始��作吧。</div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button id="modalClose" class="modal-close" aria-label="关闭">✕</button>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="selectionBar" class="selection-bar hidden">
+    <span class="count-tag" id="selectionCount">0</span>
+    <span style="font-size:12px; color:var(--muted);">已选择卡片</span>
+    <button id="synthesizeBtn" class="primary">✨ 合并洞察</button>
+    <button id="clearSelectionBtn" class="ghost">清除</button>
+    <button id="exitSelectBtn" class="ghost">退出多选</button>
+  </div>
+
+  <div id="catModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button id="catModalClose" class="modal-close" aria-label="关闭">✕</button>
+      <div class="modal-body" id="catModalBody">
+        <h3 style="margin:0 0 14px;">一级分类管理</h3>
+        <p class="hint" style="margin-top:0;">新增、改名、改色、删除。改名后会自动同步已有卡片。</p>
+        <div id="catList" class="cat-list"></div>
+        <div class="cat-add-row">
+          <input id="catNewName" type="text" placeholder="新分类名" maxlength="16" />
+          <input id="catNewColor" type="color" value="#7c5cff" />
+          <button id="catAddBtn" class="primary">＋ 新增</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="themeModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button id="themeModalClose" class="modal-close" aria-label="关闭">✕</button>
+      <div class="modal-body">
+        <h3 style="margin:0 0 10px;">导入自定义主题</h3>
+        <p class="hint" style="margin-top:0;">通过 CSS 变量自定义。支持上传 JSON 文件或直接粘贴。可基于已有主题，未填写的变量会从基础主题继承。</p>
+        <div class="edit-grid">
+          <div class="edit-row">
+            <div class="edit-field">
+              <label>主题名</label>
+              <input id="themeName" type="text" placeholder="例如：我的暗夜紫" maxlength="20" />
+            </div>
+            <div class="edit-field">
+              <label>基础主题</label>
+              <select id="themeBase">
+                <option value="cosmos">深空</option>
+                <option value="paper">纸感</option>
+                <option value="neon">霓虹</option>
+                <option value="kraft">牛皮纸</option>
+                <option value="mint">薄荷</option>
+              </select>
+            </div>
+            <div class="edit-field" style="flex:0 0 auto;">
+              <label>图标</label>
+              <input id="themeIcon" type="text" value="◈" maxlength="2" style="width:54px; text-align:center;" />
+            </div>
+          </div>
+          <div class="edit-field">
+            <label>CSS 变量 JSON（可选）</label>
+            <textarea id="themeVars" rows="9" placeholder='{
+  "--accent": "#ff7eb3",
+  "--accent-2": "#ffd86b",
+  "--bg-0": "#1a0a2e",
+  "--text": "#f0e8ff",
+  "--muted": "#a78bd9"
+}'></textarea>
+          </div>
+          <div class="edit-row" style="align-items:center; gap:10px;">
+            <input id="themeFile" type="file" accept="application/json,.css" />
+            <button id="themeSaveBtn" class="primary" style="margin-left:auto;">✓ 保存主题</button>
+          </div>
+          <p class="hint" style="margin:0;">支持的变量：<code>--bg-0</code> 主背景 / <code>--bg-1</code> / <code>--bg-2</code> / <code>--line</code> 描边 / <code>--text</code> 主文本 / <code>--muted</code> 次文本 / <code>--accent</code> 强调色 / <code>--accent-2</code> 辅助色</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="synthModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <button id="synthModalClose" class="modal-close" aria-label="关闭">✕</button>
+      <div class="modal-body" id="synthModalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
